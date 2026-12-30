@@ -2,7 +2,6 @@ package com.cozybite
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.imageclassifier.ImageClassifier
@@ -11,7 +10,6 @@ import org.tensorflow.lite.Interpreter
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
-import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.MappedByteBuffer
@@ -112,8 +110,7 @@ data class Entry(
     val date: LocalDate,
     val name: String,
     val qty: Float,
-    val kcal: Int,
-    val thumb: String = ""
+    val kcal: Int
 )
 
 data class PortionEstimate(
@@ -134,11 +131,11 @@ class Store(context: Context) {
     val prefs = context.getSharedPreferences("cozy", Context.MODE_PRIVATE)
     fun load(): List<Entry> = prefs.getString("log", "")!!.lines().filter { it.isNotBlank() }.map {
         val p = it.split("|")
-        Entry(p[0].toLong(), LocalDate.parse(p[1]), p[2], p[3].toFloat(), p[4].toInt(), p.getOrNull(5) ?: "")
+        Entry(p[0].toLong(), LocalDate.parse(p[1]), p[2], p[3].toFloat(), p[4].toInt())
     }
     fun save(list: List<Entry>) = prefs.edit().putString(
         "log",
-        list.joinToString("\n") { "${it.time}|${it.date}|${it.name}|${it.qty}|${it.kcal}|${it.thumb}" }
+        list.joinToString("\n") { "${it.time}|${it.date}|${it.name}|${it.qty}|${it.kcal}" }
     ).apply()
     fun loadFavs(): Set<String> = prefs.getStringSet("favs", null)?.toSet() ?: DEFAULT_FAVS
     fun saveFavs(set: Set<String>) = prefs.edit().putStringSet("favs", HashSet(set)).apply()
@@ -150,30 +147,13 @@ fun fmtNum(n: Int): String = NumberFormat.getIntegerInstance().format(n)
 private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 fun fmtTime(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(timeFmt)
 
-fun saveThumb(context: Context, bitmap: Bitmap, time: Long): String = try {
-    val dir = File(context.filesDir, "thumbs").apply { mkdirs() }
-    val maxSide = maxOf(bitmap.width, bitmap.height)
-    val scale = if (maxSide > 240) 240f / maxSide else 1f
-    val tw = maxOf(1, (bitmap.width * scale).roundToInt())
-    val th = maxOf(1, (bitmap.height * scale).roundToInt())
-    val small = Bitmap.createScaledBitmap(bitmap, tw, th, true)
-    val out = File(dir, "$time.jpg")
-    FileOutputStream(out).use { small.compress(Bitmap.CompressFormat.JPEG, 80, it) }
-    if (small !== bitmap) small.recycle()
-    out.name
-} catch (_: Exception) { "" }
-
-fun loadThumb(context: Context, name: String): Bitmap? {
-    if (name.isBlank()) return null
-    val f = File(context.filesDir, "thumbs/$name")
-    return if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+/** Cleans up any legacy saved thumbnails so no meal photos are stored on disk. */
+fun purgeSavedPhotos(context: Context) {
+    try {
+        File(context.filesDir, "thumbs").deleteRecursively()
+    } catch (_: Exception) {
+    }
 }
-
-fun deleteThumb(context: Context, name: String) {
-    if (name.isNotBlank()) File(context.filesDir, "thumbs/$name").delete()
-}
-
-fun clearThumbs(context: Context) { File(context.filesDir, "thumbs").deleteRecursively() }
 
 private var cachedLabels: Map<Int, String>? = null
 private fun getLabels(context: Context): Map<Int, String> {
@@ -216,8 +196,7 @@ fun estimatePortion(context: Context, bitmap: Bitmap): PortionEstimate = try {
     val modelBuffer = loadModelBuffer(context, "depth.tflite")
     Interpreter(modelBuffer, Interpreter.Options().apply { setNumThreads(4) }).use { interpreter ->
         val inputTensor = interpreter.getInputTensor(0)
-        val inShape = inputTensor.shape()
-        val inType = inputTensor.dataType()
+        val inShape = inputTensor.shape(); val inType = inputTensor.dataType()
         val isNchw = inShape.size == 4 && inShape[1] == 3 && inShape[3] != 3
         val inH = if (isNchw) inShape[2] else inShape[1]
         val inW = if (isNchw) inShape[3] else inShape[2]
@@ -229,51 +208,21 @@ fun estimatePortion(context: Context, bitmap: Bitmap): PortionEstimate = try {
         if (argb !== bitmap) argb.recycle()
         val bpc = if (inType == DataType.UINT8) 1 else 4
         val inBuf = ByteBuffer.allocateDirect(inW * inH * 3 * bpc).order(ByteOrder.nativeOrder())
-        val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
-        val std = floatArrayOf(0.229f, 0.224f, 0.225f)
+        val mean = floatArrayOf(0.485f, 0.456f, 0.406f); val std = floatArrayOf(0.229f, 0.224f, 0.225f)
         if (inType == DataType.UINT8) {
-            if (isNchw) {
-                for (c in 0..2) {
-                    for (p in pixels) {
-                        val v = when (c) {
-                            0 -> (p shr 16) and 0xFF
-                            1 -> (p shr 8) and 0xFF
-                            else -> p and 0xFF
-                        }
-                        inBuf.put(v.toByte())
-                    }
-                }
-            } else {
-                for (p in pixels) {
-                    inBuf.put(((p shr 16) and 0xFF).toByte())
-                    inBuf.put(((p shr 8) and 0xFF).toByte())
-                    inBuf.put((p and 0xFF).toByte())
-                }
-            }
+            if (isNchw) for (c in 0..2) for (p in pixels) inBuf.put((when (c) { 0 -> p shr 16; 1 -> p shr 8; else -> p } and 0xFF).toByte())
+            else for (p in pixels) { inBuf.put(((p shr 16) and 0xFF).toByte()); inBuf.put(((p shr 8) and 0xFF).toByte()); inBuf.put((p and 0xFF).toByte()) }
         } else {
-            if (isNchw) {
-                for (c in 0..2) {
-                    for (p in pixels) {
-                        val raw = when (c) {
-                            0 -> ((p shr 16) and 0xFF) / 255f
-                            1 -> ((p shr 8) and 0xFF) / 255f
-                            else -> (p and 0xFF) / 255f
-                        }
-                        inBuf.putFloat((raw - mean[c]) / std[c])
-                    }
-                }
-            } else {
-                for (p in pixels) {
-                    inBuf.putFloat((((p shr 16) and 0xFF) / 255f - mean[0]) / std[0])
-                    inBuf.putFloat((((p shr 8) and 0xFF) / 255f - mean[1]) / std[1])
-                    inBuf.putFloat(((p and 0xFF) / 255f - mean[2]) / std[2])
-                }
+            if (isNchw) for (c in 0..2) for (p in pixels) inBuf.putFloat((((when (c) { 0 -> p shr 16; 1 -> p shr 8; else -> p } and 0xFF) / 255f) - mean[c]) / std[c])
+            else for (p in pixels) {
+                inBuf.putFloat((((p shr 16) and 0xFF) / 255f - mean[0]) / std[0])
+                inBuf.putFloat((((p shr 8) and 0xFF) / 255f - mean[1]) / std[1])
+                inBuf.putFloat(((p and 0xFF) / 255f - mean[2]) / std[2])
             }
         }
         inBuf.rewind()
         val outTensor = interpreter.getOutputTensor(0)
-        val outShape = outTensor.shape()
-        val outType = outTensor.dataType()
+        val outShape = outTensor.shape(); val outType = outTensor.dataType()
         val (outH, outW) = when {
             outShape.size == 4 && outShape[3] == 1 -> outShape[1] to outShape[2]
             outShape.size == 4 && outShape[1] == 1 -> outShape[2] to outShape[3]
@@ -287,8 +236,7 @@ fun estimatePortion(context: Context, bitmap: Bitmap): PortionEstimate = try {
         outBuf.rewind()
         val depth = FloatArray(count)
         if (outType == DataType.UINT8) {
-            val q = outTensor.quantizationParams()
-            val sc = if (q.scale == 0f) 1f else q.scale
+            val q = outTensor.quantizationParams(); val sc = if (q.scale == 0f) 1f else q.scale
             for (i in 0 until count) depth[i] = ((outBuf.get().toInt() and 0xFF) - q.zeroPoint) * sc
         } else {
             for (i in 0 until count) depth[i] = outBuf.float
@@ -325,34 +273,18 @@ private fun scoreDepthMap(depth: FloatArray, w: Int, h: Int): PortionEstimate {
         vals.sort()
         return vals[vals.size / 2]
     }
-    val cw = maxOf(2, (w * 0.12f).toInt())
-    val ch = maxOf(2, (h * 0.12f).toInt())
-    val tl = cornerMedian(0, cw, 0, ch)
-    val tr = cornerMedian(w - cw, w, 0, ch)
-    val bl = cornerMedian(0, cw, h - ch, h)
-    val br = cornerMedian(w - cw, w, h - ch, h)
-    var fgCount = 0
-    var fgHeightSum = 0f
-    var centerSum = 0f
-    var centerCount = 0
+    val cw = maxOf(2, (w * 0.12f).toInt()); val ch = maxOf(2, (h * 0.12f).toInt())
+    val tl = cornerMedian(0, cw, 0, ch); val tr = cornerMedian(w - cw, w, 0, ch)
+    val bl = cornerMedian(0, cw, h - ch, h); val br = cornerMedian(w - cw, w, h - ch, h)
+    var fgCount = 0; var fgHeightSum = 0f; var centerSum = 0f; var centerCount = 0
     for (y in 0 until h) {
-        val ty = y.toFloat() / maxOf(1, h - 1)
-        val row = y * w
+        val ty = y.toFloat() / maxOf(1, h - 1); val row = y * w
         for (x in 0 until w) {
             val tx = x.toFloat() / maxOf(1, w - 1)
-            val top = tl + (tr - tl) * tx
-            val bot = bl + (br - bl) * tx
-            val plane = top + (bot - top) * ty
-            val d = norm[row + x]
-            val elev = d - plane
-            if (elev > 0.22f) {
-                fgCount++
-                fgHeightSum += elev
-            }
-            if (x in (w / 4) until (w * 3 / 4) && y in (h / 4) until (h * 3 / 4)) {
-                centerSum += d
-                centerCount++
-            }
+            val plane = (tl + (tr - tl) * tx) + ((bl + (br - bl) * tx) - (tl + (tr - tl) * tx)) * ty
+            val d = norm[row + x]; val elev = d - plane
+            if (elev > 0.22f) { fgCount++; fgHeightSum += elev }
+            if (x in (w / 4) until (w * 3 / 4) && y in (h / 4) until (h * 3 / 4)) { centerSum += d; centerCount++ }
         }
     }
     val fgArea = fgCount.toFloat() / norm.size

@@ -1,6 +1,5 @@
 package com.cozybite
 
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
@@ -18,7 +17,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -321,9 +319,9 @@ fun CalorieArcCard(today: Int, goal: Int, carbs: Int, protein: Int, fat: Int, on
     }
 }
 
+/** Displays a circular dish icon without storing any photo files on disk. */
 @Composable
-fun DishThumb(emoji: String, thumbFile: String, sizeDp: Int, context: Context) {
-    val bmp = remember(thumbFile) { loadThumb(context, thumbFile) }
+fun DishThumb(emoji: String, sizeDp: Int) {
     Box(
         Modifier.size(sizeDp.dp)
             .clip(CircleShape)
@@ -331,16 +329,7 @@ fun DishThumb(emoji: String, thumbFile: String, sizeDp: Int, context: Context) {
             .border(1.dp, Color(0xFF463B38), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (bmp != null) {
-            Image(
-                bmp.asImageBitmap(),
-                null,
-                Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Text(emoji, fontSize = (sizeDp * 0.48f).sp)
-        }
+        Text(emoji, fontSize = (sizeDp * 0.48f).sp)
     }
 }
 
@@ -369,7 +358,7 @@ fun ScannerPreview(bitmap: Bitmap?, fallbackEmoji: String, sizeDp: Int = 138) {
                 bitmap.asImageBitmap(),
                 null,
                 Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
             )
         }
         Canvas(Modifier.fillMaxSize()) {

@@ -35,6 +35,7 @@ import kotlin.math.roundToInt
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        purgeSavedPhotos(this)
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -76,7 +77,6 @@ fun App() {
     var fromScan by remember { mutableStateOf(false) }
     var scanBadge by remember { mutableStateOf("") }
     var scanBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var scanThumb by remember { mutableStateOf("") }
     var lastScanPortion by remember { mutableStateOf<PortionEstimate?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
@@ -101,19 +101,16 @@ fun App() {
         val t = log.filter { it.date == LocalDate.now() }.sumOf { it.kcal }
         return if (t > goal) " · ${t - goal} kcal over" else ""
     }
-    fun clearSheet(dropThumb: Boolean) {
-        if (dropThumb && scanThumb.isNotEmpty()) deleteThumb(context, scanThumb)
+    fun clearSheet() {
         chosen = null
         fromScan = false
         scanBadge = ""
         scanBitmap = null
-        scanThumb = ""
         note = ""
     }
     fun openManual(food: Food, initialQty: Float = 1f, why: String = "", keepScan: Boolean = false) {
         if (!keepScan) {
             scanBitmap = null
-            scanThumb = ""
             scanBadge = ""
         }
         chosen = food
@@ -128,17 +125,15 @@ fun App() {
         try {
             val result = withContext(Dispatchers.Default) { analyzeMeal(context, bitmap) }
             val ts = System.currentTimeMillis()
-            val savedThumb = withContext(Dispatchers.IO) { saveThumb(context, bitmap, ts) }
             if (result.hit != null) {
                 val (food, guess) = result.hit
                 val est = result.portion
                 if (autoLog) {
                     val autoKcal = (food.kcal * est.qty).toInt()
-                    update(log + Entry(ts, LocalDate.now(), food.name, est.qty, autoKcal, savedThumb))
+                    update(log + Entry(ts, LocalDate.now(), food.name, est.qty, autoKcal))
                     snackbar.showSnackbar("Auto-logged ${food.name} (${fmtQty(est.qty)}× · $autoKcal kcal)${limitNote()}")
                 } else {
                     scanBitmap = bitmap
-                    scanThumb = savedThumb
                     scanBadge = "Detected as ${guess.first} · ${(guess.second * 100).toInt()}% sure"
                     chosen = food
                     qty = est.qty
@@ -150,7 +145,6 @@ fun App() {
             } else {
                 lastScanPortion = result.portion
                 scanBitmap = bitmap
-                scanThumb = savedThumb
                 scanBadge = ""
                 val prefix = if (result.error != null) "Scan failed (${result.error})."
                 else "Not sure. Best guess: ${result.bestGuess ?: "none"}."
@@ -324,7 +318,7 @@ fun App() {
                                             .padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        DishThumb(f?.icon ?: "🍽", e.thumb, 42, context)
+                                        DishThumb(f?.icon ?: "🍽", 42)
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {
                                             Txt(e.name, 15, Cream, FontWeight.Medium, maxLines = 1)
@@ -376,7 +370,7 @@ fun App() {
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Box(Modifier.fillMaxWidth()) {
-                                            Box(Modifier.align(Alignment.Center)) { DishThumb(f.icon, "", 60, context) }
+                                            Box(Modifier.align(Alignment.Center)) { DishThumb(f.icon, 60) }
                                             Box(
                                                 Modifier.align(Alignment.TopEnd)
                                                     .clip(CircleShape)
@@ -620,7 +614,7 @@ fun App() {
                                 .clickable {
                                     if (confirmWipe) {
                                         update(emptyList())
-                                        clearThumbs(context)
+                                        purgeSavedPhotos(context)
                                     }
                                     confirmWipe = !confirmWipe
                                 }
@@ -645,17 +639,13 @@ fun App() {
         {
             picking = false
             lastScanPortion = null
-            if (scanThumb.isNotEmpty()) deleteThumb(context, scanThumb)
             scanBitmap = null
-            scanThumb = ""
         },
         confirmButton = {
             TextButton({
                 picking = false
                 lastScanPortion = null
-                if (scanThumb.isNotEmpty()) deleteThumb(context, scanThumb)
                 scanBitmap = null
-                scanThumb = ""
             }) { Txt("Cancel", 14, Coral) }
         },
         containerColor = SheetBg,
@@ -679,7 +669,7 @@ fun App() {
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        DishThumb(f.icon, "", 34, context)
+                        DishThumb(f.icon, 34)
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Txt(f.name, 15, Cream, FontWeight.Medium)
@@ -702,7 +692,7 @@ fun App() {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
         ModalBottomSheet(
-            onDismissRequest = { clearSheet(dropThumb = true) },
+            onDismissRequest = { clearSheet() },
             modifier = Modifier.statusBarsPadding(),
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -802,12 +792,12 @@ fun App() {
                         {
                             if (canSkip) {
                                 val ak = (f.kcal * autoQty).toInt()
-                                update(log + Entry(System.currentTimeMillis(), LocalDate.now(), f.name, autoQty, ak, scanThumb))
-                                clearSheet(dropThumb = false)
+                                update(log + Entry(System.currentTimeMillis(), LocalDate.now(), f.name, autoQty, ak))
+                                clearSheet()
                                 scope.launch {
                                     snackbar.showSnackbar("Skipped · added ${f.name} (${fmtQty(autoQty)}× · $ak kcal)${limitNote()}")
                                 }
-                            } else clearSheet(dropThumb = true)
+                            } else clearSheet()
                         },
                         Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(26.dp),
@@ -816,8 +806,8 @@ fun App() {
                     ) { Txt(if (canSkip) "Skip" else "Cancel", 14, Cream, FontWeight.Medium) }
                     Button(
                         {
-                            update(log + Entry(System.currentTimeMillis(), LocalDate.now(), f.name, qty, kcal, scanThumb))
-                            clearSheet(dropThumb = false)
+                            update(log + Entry(System.currentTimeMillis(), LocalDate.now(), f.name, qty, kcal))
+                            clearSheet()
                             scope.launch {
                                 snackbar.showSnackbar("Added ${f.name} (${fmtQty(qty)}× · $kcal kcal)${limitNote()}")
                             }
@@ -838,7 +828,6 @@ fun App() {
             confirmButton = {
                 Button(
                     {
-                        deleteThumb(context, e.thumb)
                         update(log - e)
                         pendingDelete = null
                     },
