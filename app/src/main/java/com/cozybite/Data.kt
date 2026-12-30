@@ -38,29 +38,71 @@ data class Food(
 )
 
 val FOODS = listOf(
+    // Meals (26) - Biryani precedes Chicken/Paneer curry to break equal-length key ties
     Food("Roti / Chapati", "piece", 110, "Meals", "roti,chapati", "🫓", 20, 3, 2),
     Food("Paratha", "piece", 250, "Meals", "paratha", "🫓", 32, 5, 11),
+    Food("Aloo paratha", "piece", 290, "Meals", "aloo paratha", "🫓", 40, 6, 12),
+    Food("Naan", "piece", 260, "Meals", "naan", "🫓", 45, 8, 5),
+    Food("Puri", "piece", 120, "Meals", "puri,poori", "🫓", 14, 2, 6),
     Food("Cooked rice", "katori", 200, "Meals", "rice", "🍚", 44, 4, 1),
+    Food("Pulao", "katori", 250, "Meals", "pulao,pilaf", "🍚", 40, 5, 8),
+    Food("Fried rice", "plate", 360, "Meals", "fried rice", "🍛", 52, 8, 13),
+    Food("Biryani", "plate", 500, "Meals", "biryani", "🍛", 62, 22, 18),
+    Food("Khichdi", "katori", 180, "Meals", "khichdi", "🥣", 28, 6, 4),
     Food("Dal", "katori", 160, "Meals", "dal,lentil", "🍲", 22, 9, 4),
-    Food("Sabzi", "katori", 150, "Meals", "curry", "🥘", 14, 4, 9),
+    Food("Chole", "katori", 240, "Meals", "chole,chana masala,chickpea", "🍲", 30, 10, 9),
+    Food("Rajma", "katori", 220, "Meals", "rajma,kidney bean", "🍲", 28, 10, 7),
+    Food("Sabzi", "katori", 150, "Meals", "sabzi,curry", "🥘", 14, 4, 9),
     Food("Paneer curry", "katori", 300, "Meals", "paneer", "🍲", 10, 14, 22),
     Food("Chicken curry", "katori", 250, "Meals", "chicken", "🍛", 8, 18, 16),
-    Food("Biryani", "plate", 500, "Meals", "biryani", "🍛", 62, 22, 18),
+    Food("Butter chicken", "katori", 320, "Meals", "butter chicken,makhani", "🍛", 10, 18, 22),
+    Food("Tandoori chicken", "piece", 210, "Meals", "tandoori chicken", "🍗", 3, 28, 9),
+    Food("Egg curry", "katori", 220, "Meals", "egg curry", "🍛", 8, 11, 16),
+    Food("Fish curry", "katori", 240, "Meals", "fish curry,fish", "🐟", 6, 22, 14),
+    Food("Pav bhaji", "plate", 400, "Meals", "pav bhaji", "🥘", 52, 10, 17),
+    Food("Pasta", "bowl", 350, "Meals", "pasta,spaghetti,penne,macaroni", "🍝", 52, 11, 10),
+    Food("Noodles", "bowl", 340, "Meals", "noodle,chowmein,ramen,maggi", "🍜", 48, 8, 12),
     Food("Pizza", "slice", 280, "Meals", "pizza", "🍕", 33, 12, 11),
     Food("Burger", "piece", 450, "Meals", "burger", "🍔", 42, 20, 22),
+    Food("Curd / Dahi", "katori", 95, "Meals", "curd,dahi,yogurt,raita", "🥣", 7, 5, 5),
+    // Snacks (25)
     Food("Idli", "piece", 60, "Snacks", "idli", "⚪", 12, 2, 0),
     Food("Dosa", "piece", 170, "Snacks", "dosa", "🥞", 26, 4, 6),
+    Food("Masala dosa", "piece", 260, "Snacks", "masala dosa", "🥞", 38, 5, 10),
     Food("Poha", "plate", 270, "Snacks", "poha", "🥣", 45, 5, 7),
+    Food("Upma", "katori", 190, "Snacks", "upma", "🥣", 28, 5, 6),
+    Food("Dhokla", "piece", 75, "Snacks", "dhokla", "🟨", 12, 3, 2),
     Food("Samosa", "piece", 260, "Snacks", "samosa", "🥟", 28, 4, 15),
+    Food("Pakora / Bhajji", "plate", 280, "Snacks", "pakora,bhajji,fritter", "🍤", 24, 5, 18),
     Food("Vada pav", "piece", 300, "Snacks", "vada pav", "🍔", 40, 6, 13),
-    Food("Egg", "piece", 75, "Snacks", "egg,omelet", "🥚", 1, 6, 5),
+    Food("Pani puri", "plate", 180, "Snacks", "pani puri,golgappa,puchka", "🥙", 30, 4, 5),
+    Food("Paneer tikka", "plate", 280, "Snacks", "paneer tikka", "🍢", 8, 18, 20),
+    Food("Momos", "plate", 250, "Snacks", "momo,dumpling", "🥟", 32, 9, 9),
+    Food("Sandwich", "piece", 250, "Snacks", "sandwich", "🥪", 30, 8, 10),
+    Food("Bread toast", "slice", 90, "Snacks", "toast,bread", "🍞", 15, 3, 2),
+    Food("Oats", "bowl", 210, "Snacks", "oat,oatmeal,porridge", "🥣", 34, 7, 5),
+    Food("French fries", "serving", 310, "Snacks", "french fries,fries", "🍟", 41, 4, 15),
+    Food("Egg", "piece", 75, "Snacks", "egg,omelet,omelette", "🥚", 1, 6, 5),
     Food("Banana", "piece", 105, "Snacks", "banana", "🍌", 27, 1, 0),
     Food("Apple", "piece", 95, "Snacks", "apple", "🍎", 25, 0, 0),
+    Food("Mango", "piece", 150, "Snacks", "mango", "🥭", 38, 2, 1),
+    Food("Orange", "piece", 65, "Snacks", "orange", "🍊", 16, 1, 0),
+    Food("Peanuts / Chana", "handful", 170, "Snacks", "peanut,chana,almond,nut", "🥜", 6, 7, 14),
+    Food("Biscuit / Cookie", "piece", 70, "Snacks", "biscuit,cookie", "🍪", 10, 1, 3),
+    Food("Gulab jamun", "piece", 150, "Snacks", "gulab jamun", "🍡", 22, 2, 6),
     Food("Salad", "bowl", 80, "Snacks", "salad", "🥗", 10, 3, 3),
-    Food("Tea with milk and sugar", "cup", 90, "Drinks", "tea,chai", "🫖", 12, 3, 3),
-    Food("Coffee with milk and sugar", "cup", 100, "Drinks", "coffee", "☕", 12, 3, 4),
+    // Drinks (11)
+    Food("Tea with milk and sugar", "cup", 90, "Drinks", "tea,chai,milk tea", "🫖", 12, 3, 3),
+    Food("Green tea", "cup", 5, "Drinks", "green tea", "🍵", 0, 0, 0),
+    Food("Coffee with milk and sugar", "cup", 100, "Drinks", "coffee,latte,cappuccino", "☕", 12, 3, 4),
+    Food("Black coffee", "cup", 5, "Drinks", "black coffee,espresso,americano", "☕", 0, 0, 0),
+    Food("Lassi", "glass", 210, "Drinks", "lassi", "🥛", 28, 6, 8),
+    Food("Buttermilk / Chaas", "glass", 45, "Drinks", "buttermilk,chaas", "🥛", 4, 3, 2),
+    Food("Coconut water", "glass", 50, "Drinks", "coconut water", "🥥", 11, 1, 0),
+    Food("Fruit juice", "glass", 120, "Drinks", "juice,smoothie", "🧃", 28, 1, 0),
+    Food("Protein shake", "glass", 160, "Drinks", "protein shake,whey", "🥤", 6, 25, 3),
     Food("Milk", "glass", 150, "Drinks", "milk", "🥛", 12, 8, 8),
-    Food("Soft drink", "can", 140, "Drinks", "cola,soda", "🥤", 39, 0, 0)
+    Food("Soft drink", "can", 140, "Drinks", "cola,soda,soft drink", "🥤", 39, 0, 0)
 )
 
 val DEFAULT_FAVS = setOf("Roti / Chapati", "Chicken curry", "Coffee with milk and sugar")
@@ -343,6 +385,8 @@ fun analyzeMeal(context: Context, bitmap: Bitmap): ScanResult {
     }
 }
 
-fun match(label: String): Food? = FOODS.firstOrNull { food ->
-    food.keys.split(",").any { Regex("\\b${it}s?\\b", RegexOption.IGNORE_CASE).containsMatchIn(label) }
-}
+fun match(label: String): Food? = FOODS.asSequence()
+    .flatMap { food -> food.keys.split(",").asSequence().map { food to it.trim() } }
+    .filter { (_, k) -> k.isNotEmpty() && Regex("\\b${Regex.escape(k)}s?\\b", RegexOption.IGNORE_CASE).containsMatchIn(label) }
+    .maxByOrNull { (_, k) -> k.length }
+    ?.first
