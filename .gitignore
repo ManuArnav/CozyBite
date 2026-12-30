@@ -1,0 +1,30 @@
+# Android & Gradle
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Keystores & secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Large on-device ML models (download separately; see README.md)
+app/src/main/assets/*.tflite
+
+# Misc
+*.log
